@@ -12,11 +12,15 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: Accept Android licenses and get SDK 34
+      - name: Accept Android licenses and get SDK 35
         run: |
           SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
           yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" "platforms;android-34" "build-tools;34.0.0" || true
+          "$SDKM" "platforms;android-35" "build-tools;35.0.0" || true
+      - name: Use SDK 35 (the libraries need it)
+        run: |
+          sed -i 's/compileSdk = 34/compileSdk = 35/' app/build.gradle.kts
+          grep -q suppressUnsupportedCompileSdk gradle.properties || echo "android.suppressUnsupportedCompileSdk=35" >> gradle.properties
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
