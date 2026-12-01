@@ -1,45 +1,33 @@
 name: Build CaptureStudio Phone APK
+
 on:
   workflow_dispatch:
   push:
     branches: [ main, master ]
+
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
         with:
-          distribution: temurin
-          java-version: 17
-      - name: Accept Android licenses and get SDK 35
-        run: |
-          SDKM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-          yes | "$SDKM" --licenses > /dev/null || true
-          "$SDKM" "platforms;android-35" "build-tools;35.0.0" || true
-      - name: Use SDK 35 (the libraries need it)
-        run: |
-          sed -i 's/compileSdk = 34/compileSdk = 35/' app/build.gradle.kts
-          sed -i 's/version "1.9.24"/version "2.0.21"/' build.gradle.kts
-          grep -q suppressUnsupportedCompileSdk gradle.properties || echo "android.suppressUnsupportedCompileSdk=35" >> gradle.properties
-      - uses: gradle/actions/setup-gradle@v4
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.7
-      - name: Build debug APK
-        run: |
-          set +e
-          gradle assembleDebug --no-daemon --console=plain > build.log 2>&1
-          code=$?
-          echo "=================== ERRORS ==================="
-          grep -nE "^e: |error:|Unresolved|cannot find|What went wrong" build.log | head -60
-          echo "=============================================="
-          exit $code
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: build-log
-          path: build.log
-      - uses: actions/upload-artifact@v4
+          gradle-version: '8.7'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --stacktrace
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
         with:
           name: CaptureStudioPhone-apk
           path: app/build/outputs/apk/debug/app-debug.apk
