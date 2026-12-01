@@ -30,9 +30,15 @@ jobs:
           set +e
           gradle assembleDebug --no-daemon --console=plain > build.log 2>&1
           code=$?
-          tail -n 5 build.log
-          { echo '### Build errors'; echo '```'; grep -E '^e: ' build.log | head -40; grep -A8 'What went wrong' build.log | head -30; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          echo "=================== ERRORS ==================="
+          grep -nE "^e: |error:|Unresolved|cannot find|What went wrong" build.log | head -60
+          echo "=============================================="
           exit $code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: build-log
+          path: build.log
       - uses: actions/upload-artifact@v4
         with:
           name: CaptureStudioPhone-apk
