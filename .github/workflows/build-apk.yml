@@ -20,12 +20,19 @@ jobs:
       - name: Use SDK 35 (the libraries need it)
         run: |
           sed -i 's/compileSdk = 34/compileSdk = 35/' app/build.gradle.kts
+          sed -i 's/version "1.9.24"/version "2.0.21"/' build.gradle.kts
           grep -q suppressUnsupportedCompileSdk gradle.properties || echo "android.suppressUnsupportedCompileSdk=35" >> gradle.properties
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
       - name: Build debug APK
-        run: gradle assembleDebug --no-daemon
+        run: |
+          set +e
+          gradle assembleDebug --no-daemon --console=plain > build.log 2>&1
+          code=$?
+          tail -n 5 build.log
+          { echo '### Build errors'; echo '```'; grep -E '^e: ' build.log | head -40; grep -A8 'What went wrong' build.log | head -30; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $code
       - uses: actions/upload-artifact@v4
         with:
           name: CaptureStudioPhone-apk
